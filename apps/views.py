@@ -1,38 +1,36 @@
 from django.contrib.admin import actions
+from django.db.models import Exists, OuterRef, Value, BooleanField
 from django.db.models.aggregates import Count
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework.decorators import action
+from drf_spectacular.utils import extend_schema
+
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.generics import ListCreateAPIView
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from apps.filters import PostFilter
-from apps.models import Post
-from apps.models.posts import Like
-from apps.serializers import PostModelSerializer, CustomTokenObtainPairSerializer
+from apps.models.posts import Product, Favorite
 
+from apps.serializers import ProductModelSerializer, CustomTokenObtainPairSerializer
 
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
+# @extend_schema(tags=['Product'])
+class ProductModelViewSet(ModelViewSet):
+    queryset = Product.objects.all()
+    serializer_class = ProductModelSerializer
+    base_permissions = []
 
-class PostModelViewSet(ModelViewSet):
-    queryset = Post.objects.all()
-    serializer_class = PostModelSerializer
-    http_method_names = ['get', 'post']
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
 
-    @action(detail=True, methods=['post'], url_path='like', serializer_class=None)
-    def set_like(self, request, pk=None):
-        Like.objects.get_or_create(user=request.user, post_id=pk)
-        return Response({'status': 'ok'})
-
-    @action(detail=True, methods=['post'], url_path='unlike', serializer_class=None)
-    def set_unlike(self, request, pk=None):
-        Like.objects.filter(user=request.user, post_id=pk).delete()
-        return Response({'status': 'ok'})
-
-
+        if user.is_authenticated:
+            key = Exists(Favorite.objects.filter(product_id=OuterRef('pk'), user=user))
+        else:
+            key = Value(False, output_field=BooleanField())
+        return qs.annotate(favorites_count=Count('favorites'), is_favorited=key)

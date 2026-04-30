@@ -3,7 +3,7 @@ from django.db.models import Model, IntegerField, CharField, TextField, URLField
     DateField, DecimalField, BooleanField, TextChoices
 from django.db.models.fields import DateTimeField
 
-from apps.models.managers import CustomUserManager
+from apps.managers import CustomUserManager
 
 
 class User(AbstractUser):
@@ -11,6 +11,7 @@ class User(AbstractUser):
         ADMIN = 'admin', 'Admin'
         AUTHOR = 'author', 'Author'
         READER = 'reader', 'Reader'
+
     role = CharField(max_length=15, choices=Role.choices, default=Role.READER)
 
     objects = CustomUserManager()

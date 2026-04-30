@@ -1,21 +1,34 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework.fields import IntegerField, SerializerMethodField, DateTimeField
 from rest_framework.serializers import ModelSerializer
-
+from drf_spectacular.utils import extend_schema
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from apps.models import Post
+
+from apps.models.posts import Product
 
 
-
-class PostModelSerializer(ModelSerializer):
-    likes_count = SerializerMethodField()
+class ProductModelSerializer(ModelSerializer):
+    favorites_count = SerializerMethodField()
+    is_favorited = SerializerMethodField()
+    category_name = SerializerMethodField()
 
     class Meta:
-        model = Post
-        fields = 'id', 'title', 'content', 'author', 'category', 'tags', 'is_published', 'views_count', 'likes_count'
-        read_only_fields = ('views_count',)
+        model = Product
+        fields = 'title', 'price', 'description', 'favorites_count', 'is_favorited', 'category', 'category_name'
+        read_only_fields = ('category_name',)
 
-    def get_likes_count(self, obj: Post):
-        return obj.likes_count
+    def get_favorites_count(self, obj):
+        return getattr(obj, 'favorites_count', obj.favorites.count())
+
+    def get_is_favorited(self, obj):
+        request = self.context.get('request')
+        if not request or not request.user.is_authenticated:
+            return False
+
+        return getattr(obj,'is_favorited',obj.favorites.filter(user=request.user).exists())
+
+    def get_category_name(self, obj: Product):
+        return obj.category_id
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
