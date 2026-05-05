@@ -105,3 +105,30 @@ http://127.0.0.1:8000/api/v1/students/?min_age=18
 http://127.0.0.1:8000/api/v1/students/
 http://127.0.0.1:8000/api/v1/students/?active
 
+
+
+
+
+import json
+from django.http import JsonResponse, FileResponse
+from rest_framework.viewsets import ModelViewSet
+
+from .models import Post
+from .serializers import PostSerializer
+
+
+class PostViewSet(ModelViewSet):
+    queryset = Post.objects.all()
+    serializer_class = PostSerializer
+
+    def list(self, request, *args, **kwargs):
+        download = request.query_params.get("download")
+
+        # agar ?download=json bo'lsa
+        if download == "json":
+            with open("users.json", "r") as file:
+                data = json.load(file)
+            return JsonResponse(data, safe=False)
+
+        # normal posts list
+        return super().list(request, *args, **kwargs)

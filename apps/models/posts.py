@@ -1,26 +1,28 @@
-from django.db.models import Model, ForeignKey, CASCADE, ManyToManyField
-from django.db.models.fields import CharField, TextField, DateTimeField, PositiveIntegerField, BooleanField, \
-    DecimalField
+from django.db.models import Model, CharField, ForeignKey, CASCADE, IntegerField, ImageField, DateTimeField, \
+    BooleanField, FloatField, Count, Q, F, Manager
+from django.db import models
 
 
-class Category(Model):
-    name = CharField(max_length=255)
+class BookManager(Manager):
+    def annotate_with_availability(self):
+        return self.get_queryset().annotate(borrowed_count=Count("borrowed", filter=Q(borrowed__returned=False)),
+                                            available_copies=F("borrowed_count") - F("total_copies"))
 
 
-class Product(Model):
-    title = CharField(max_length=255)
-    description = TextField(blank=True)
-    price = DecimalField(max_digits=10, decimal_places=2)
-    category = ForeignKey('apps.Category', CASCADE, related_name='products')
-    is_active = BooleanField(default=True)
-    created_at = DateTimeField(auto_now=True)
 
 
-class Favorite(Model):
-    user = ForeignKey('apps.User', CASCADE, related_name='favorites')
-    product = ForeignKey('apps.Product', CASCADE, related_name='favorites')
+class Book(Model):
+    title = CharField(max_length=100)
+    author = ForeignKey("apps.User", CASCADE, related_name="books")
+    published_year = IntegerField()
+    rating = FloatField()
+    total_copies = IntegerField()
+    image = ImageField(upload_to="books/")
+    objects = BookManager()
 
-    class Meta:
-        unique_together = (
-            ('user', 'product'),
-        )
+
+class Borrow(Model):
+    book = ForeignKey("apps.Book", CASCADE, related_name="borrowed")
+    user = ForeignKey("apps.User", CASCADE, related_name="borrowed_books")
+    borrowed_at = DateTimeField(auto_now_add=True)
+    returned = BooleanField(default=False)

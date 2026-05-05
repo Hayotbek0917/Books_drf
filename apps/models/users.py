@@ -12,6 +12,6 @@ class User(AbstractUser):
         AUTHOR = 'author', 'Author'
         READER = 'reader', 'Reader'
 
-    role = CharField(max_length=15, choices=Role.choices, default=Role.READER)
+    role     = CharField(max_length=15, choices=Role.choices, default=Role.READER)
 
     objects = CustomUserManager()

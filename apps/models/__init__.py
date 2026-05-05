@@ -1,3 +1,3 @@
-from apps.models.posts import  Category, Product
-from apps.models.users import User
+from apps.models.posts import Book, Borrow
 
+from apps.models.users import User
